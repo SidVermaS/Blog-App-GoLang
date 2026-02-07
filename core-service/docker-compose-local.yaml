@@ -1,0 +1,41 @@
+services:
+  postgres_db:
+    container_name: blog_postgres_db
+    image: pgvector/pgvector:pg18-trixie
+    env_file:
+      - .env.local
+    ports:
+      - '5433:${POSTGRES_PORT}'
+    volumes:
+      - postgres_data:var/lib/postgresql
+    networks:
+      - backend-network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $POSTGRES_USER -d $POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 5  
+  core_service:
+    container_name: blog_core_service
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    env_file:
+      - .env.local
+    ports:
+      - '8000:${BACKEND_PORT}'
+    networks:
+      - backend-network
+    volumes:
+      - ./:/app
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+
+
+volumes:
+  postgres_data:
+
+networks:
+  backend-network:
+    driver: bridge
